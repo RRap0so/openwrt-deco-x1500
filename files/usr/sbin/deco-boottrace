@@ -1,0 +1,35 @@
+#!/bin/sh
+# Finite boot diagnostics; write at most four snapshots and retain three boots.
+umask 077
+base=/tmp/deco-bootlogs
+if grep -q ' /tp_data/user_data ubifs ' /proc/mounts; then
+    base=/tp_data/user_data/openwrt-x1500/bootlogs
+fi
+mkdir -p "$base" || exit 1
+chmod 700 "$base"
+id=$(cat /proc/sys/kernel/random/boot_id)
+file="$base/boot-$id.log"
+: > "$file" || exit 1
+for old in $(ls -1t "$base"/boot-*.log 2>/dev/null | tail -n +4); do
+    rm -f "$old"
+done
+for delay in 0 30 60 90; do
+    sleep "$delay"
+    {
+        echo '=== boot snapshot ==='
+        cat /proc/uptime /proc/cmdline
+        echo '=== network ==='
+        ip -br addr
+        ip route
+        ubus call network.interface.lan status
+        echo '=== processes ==='
+        ps w
+        echo '=== modules ==='
+        cat /proc/modules
+        echo '=== kernel log ==='
+        dmesg | tail -80
+        echo '=== service log ==='
+        logread | tail -100
+    } >> "$file" 2>&1
+    sync
+ done

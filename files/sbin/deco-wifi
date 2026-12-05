@@ -1,0 +1,141 @@
+#!/bin/sh
+. /lib/functions.sh
+GLOBAL=/var/run/hostapd/global
+radio="$2"
+case "$radio" in
+	radio0) ifname=wlan1; phy=phy0; band=2g ;;
+	radio1) ifname=wlan0; phy=phy1; band=5g; GLOBAL=/var/run/hostapd-vendor/global ;;
+	*) logger -t deco-wifi 'Unknown radio'; exit 1 ;;
+esac
+fail() { logger -t deco-wifi "$*"; exit 1; }
+wait_hostapd() {
+	local count=0
+	while [ ! -S "$GLOBAL" ] && [ "$count" -lt 20 ]; do
+		sleep 1
+		count=$((count + 1))
+	done
+	[ -S "$GLOBAL" ] || fail 'Hostapd control socket unavailable'
+}
+stop_radio() {
+	[ -S "$GLOBAL" ] || return 0
+	hostapd_cli -p "${GLOBAL%/*}" -i "${GLOBAL##*/}" raw REMOVE "$ifname" >/dev/null 2>&1
+	return 0
+}
+select_iface() {
+	local section="$1" device disabled mode
+	config_get device "$section" device
+	config_get_bool disabled "$section" disabled 0
+	config_get mode "$section" mode ap
+	[ "$device" = "$radio" ] && [ "$disabled" = 0 ] || return 0
+	[ "$mode" = ap ] || fail 'Only AP mode is supported by this prototype'
+	[ -z "$iface" ] || fail 'Use one SSID per radio in this prototype'
+	iface="$section"
+}
+apply_calibration() {
+	local item key sizes entry_band value
+	[ -s /tp_data/manu_data/caldata.bin ] || fail 'Factory calibration file unavailable'
+	[ "$(wc -c < /tp_data/manu_data/caldata.bin)" -eq 5825 ] || fail 'Unexpected calibration record length'
+	. /lib/wifi/cal_data_list
+	[ "$(/usr/sbin/rtk_caldata read cal_flag)" = 1 ] || fail 'Factory calibration is not marked valid'
+	for item in $cal_data_list; do
+		key=${item%:*}
+		sizes=${item#*:}
+		entry_band=${sizes#*,}
+		[ "$entry_band" = "$band" ] || continue
+		value=$(/usr/sbin/rtk_caldata read "$key") || fail 'Calibration read failed'
+		case "$key" in
+			_xcap) /sbin/deco-vendor iwpriv "$ifname" set_mib "xcap=$value" ;;
+			5G_rx_gain*) /sbin/deco-vendor iwpriv "$ifname" flash_set "$key=0x${value%?}" ;;
+			*)
+				case "$band" in
+					2g) /sbin/deco-vendor iwpriv "$ifname" set_mib "$key=$value" ;;
+					5g) /sbin/deco-vendor iwpriv "$ifname" flash_set "$key=$value" ;;
+				esac ;;
+		esac || fail "Calibration command failed for $key"
+	done
+}
+write_config() {
+	local ssid key encryption channel country htmode macaddr ft k v
+	config_get ssid "$iface" ssid
+	config_get key "$iface" key
+	config_get encryption "$iface" encryption psk2
+	config_get channel "$radio" channel
+	config_get country "$radio" country ES
+	config_get htmode "$radio" htmode HT20
+	config_get macaddr "$iface" macaddr
+	config_get_bool ft "$iface" ieee80211r 0
+	config_get_bool k "$iface" ieee80211k 1
+	config_get_bool v "$iface" bss_transition 1
+	[ "$country" = ES ] || fail 'This initial build uses the verified ES/ETSI regulatory configuration'
+	[ -n "$ssid" ] && [ "${#ssid}" -le 32 ] || fail 'SSID must contain 1 to 32 bytes'
+	case "$ssid$key" in *'
+'*) fail 'SSID and passphrase must contain a single line' ;; esac
+	[ "${#key}" -ge 8 ] && [ "${#key}" -le 63 ] || fail 'Use an 8 to 63 character personal-network passphrase'
+	case "$encryption" in psk2|psk2+ccmp|sae|sae-mixed) ;; *) fail 'Choose WPA2-PSK, WPA3-SAE or SAE mixed mode' ;; esac
+	case "$band:$channel:$htmode" in
+		2g:[1-9]:HT20|2g:1[0-3]:HT20) ;;
+		5g:36:VHT80|5g:40:VHT80|5g:44:VHT80|5g:48:VHT80) ;;
+		*) fail 'Initial channel support is 2.4GHz HT20 on channels1-13 or 5GHz VHT80 on channels36-48' ;;
+	esac
+	[ -n "$macaddr" ] || fail 'Radio MAC address missing'
+	ip link set "$ifname" down || fail 'Cannot stop radio interface'
+	ip link set "$ifname" address "$macaddr" || fail 'Cannot set radio MAC'
+	apply_calibration
+	if [ "$band" = 2g ]; then
+		/sbin/deco-vendor iwpriv "$ifname" set_mib disable_txpwrlmt=0 || fail 'Cannot select power limits'
+		/sbin/deco-vendor iwpriv "$ifname" set_mib tx_pwr_ctrl=0 || fail 'Cannot select power control'
+		/sbin/deco-vendor iwpriv "$ifname" set_mib txpwr_lmt_index=2 || fail 'Cannot select ETSI table'
+		ip link set "$ifname" up || fail 'Cannot open 2.4GHz interface'
+		sleep 3
+		/sbin/deco-vendor iwpriv "$ifname" set_mib func_off=0 || fail 'Cannot enable 2.4GHz data path'
+	else
+		echo ES > "/proc/net/rtk_wifi6/$ifname/country_code" || fail 'Cannot select 5GHz country plan'
+	fi
+	{
+		printf 'interface=%s\nbridge=br-lan\ndriver=nl80211\nctrl_interface=/var/run/hostapd\n' "$ifname"
+		printf 'ssid=%s\ncountry_code=ES\nieee80211d=1\nchannel=%s\nieee80211n=1\nwmm_enabled=1\nauth_algs=1\n' "$ssid" "$channel"
+		if [ "$band" = 2g ]; then
+			echo 'hw_mode=g'
+		else
+			printf 'hw_mode=a\nieee80211ac=1\nvht_oper_chwidth=1\nvht_oper_centr_freq_seg0_idx=42\n'
+			case "$channel" in 36|44) echo 'ht_capab=[HT40+]' ;; *) echo 'ht_capab=[HT40-]' ;; esac
+		fi
+		printf 'wpa=2\nrsn_pairwise=CCMP\nwpa_passphrase=%s\n' "$key"
+		case "$encryption" in
+			psk2*) [ "$ft" = 1 ] && echo 'wpa_key_mgmt=WPA-PSK FT-PSK' || echo 'wpa_key_mgmt=WPA-PSK' ;;
+			sae) echo 'wpa_key_mgmt=SAE'; echo 'ieee80211w=2' ;;
+			sae-mixed) echo 'wpa_key_mgmt=WPA-PSK SAE'; echo 'ieee80211w=1' ;;
+		esac
+		if [ "$ft" = 1 ]; then
+			case "$encryption" in psk2*) ;; *) fail 'Enable Fast Transition with WPA2-PSK in this prototype' ;; esac
+			printf 'mobility_domain=5844\nft_psk_generate_local=1\nft_over_ds=0\nnas_identifier=%s\n' "$(echo "$macaddr" | tr -d ':')"
+		fi
+		[ "$k" = 0 ] || printf 'rrm_neighbor_report=1\nrrm_beacon_report=1\n'
+		[ "$v" = 0 ] || echo 'bss_transition=1'
+	} > "$config"
+}
+case "$1" in
+	stop) stop_radio ;;
+	start)
+		umask 077
+		config_load wireless
+		config_get_bool disabled "$radio" disabled 0
+		[ "$disabled" = 0 ] || exit 0
+		iface=
+		config_foreach select_iface wifi-iface
+		[ -n "$iface" ] || exit 0
+		wait_hostapd
+		stop_radio
+		config="/var/run/deco-$radio.conf"
+		write_config
+		result=$(hostapd_cli -p "${GLOBAL%/*}" -i "${GLOBAL##*/}" raw ADD "bss_config=$phy:$config")
+		[ "$result" = OK ] || fail "Hostapd rejected $ifname: $result"
+		if [ "$band" = 5g ]; then
+			echo 'bb tx_pw lmt en 1' > "/proc/net/rtk_wifi6/$ifname/odm/phl_cmd" || fail 'Cannot initialize 5GHz power limits'
+			echo 'bb ability 7 2' > "/proc/net/rtk_wifi6/$ifname/odm/phl_cmd" || fail 'Cannot initialize 5GHz power limits'
+			/sbin/deco-vendor iwpriv "$ifname" set_regd ETSI || fail 'Cannot select 5GHz power limits'
+		fi
+		logger -t deco-wifi "$radio started on $ifname"
+		;;
+	*) fail 'Usage: deco-wifi start|stop radio0|radio1' ;;
+esac

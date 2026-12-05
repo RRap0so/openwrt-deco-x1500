@@ -1,0 +1,54 @@
+From: Deco X1500 port
+Subject: nl80211: reply to Realtek AP SME association indications
+
+Adapted from the vendor/reference MR1500X association-response callback.
+The 24.10 hostapd send_mlme API additionally takes a link ID.
+Use -1 for this non-MLO hardware.
+
+--- a/src/drivers/driver_nl80211.c
++++ b/src/drivers/driver_nl80211.c
+@@ -14569,6 +14569,36 @@
+ }
+ 
+ 
++/* Realtek's AP SME delegates association replies to hostapd. */
++static int nl80211_realtek_sta_assoc(void *priv, const u8 *own_addr,
++                                   const u8 *addr, int reassoc, u16 status,
++                                   const u8 *ie, size_t len)
++{
++	struct i802_bss *bss = priv;
++	struct ieee80211_mgmt *mgmt;
++	size_t frame_len = IEEE80211_HDRLEN + sizeof(mgmt->u.assoc_resp) + len;
++	u8 *frame = os_zalloc(frame_len);
++	int result;
++
++	if (!frame)
++		return -1;
++	mgmt = (struct ieee80211_mgmt *) frame;
++	mgmt->frame_control = reassoc ?
++		IEEE80211_FC(WLAN_FC_TYPE_MGMT, WLAN_FC_STYPE_REASSOC_RESP) :
++		IEEE80211_FC(WLAN_FC_TYPE_MGMT, WLAN_FC_STYPE_ASSOC_RESP);
++	os_memcpy(mgmt->da, addr, ETH_ALEN);
++	os_memcpy(mgmt->sa, own_addr, ETH_ALEN);
++	os_memcpy(mgmt->bssid, own_addr, ETH_ALEN);
++	mgmt->u.assoc_resp.status_code = host_to_le16(status);
++	if (ie && len)
++		os_memcpy(mgmt->u.assoc_resp.variable, ie, len);
++	wpa_printf(MSG_INFO, "nl80211: Realtek association-response offload");
++	result = wpa_driver_nl80211_send_mlme(bss, frame, frame_len,
++			0, 0, 0, 0, 0, NULL, 0, 0, -1);
++	os_free(frame);
++	return result;
++}
++
+ const struct wpa_driver_ops wpa_driver_nl80211_ops = {
+ 	.name = "nl80211",
+ 	.desc = "Linux nl80211/cfg80211",
+@@ -14601,6 +14631,7 @@
+ 	.send_mlme = driver_nl80211_send_mlme,
+ 	.get_hw_feature_data = nl80211_get_hw_feature_data,
+ 	.sta_add = wpa_driver_nl80211_sta_add,
++	.sta_assoc = nl80211_realtek_sta_assoc,
+ 	.sta_remove = driver_nl80211_sta_remove,
+ 	.tx_control_port = nl80211_tx_control_port,
+ 	.hapd_send_eapol = wpa_driver_nl80211_hapd_send_eapol,

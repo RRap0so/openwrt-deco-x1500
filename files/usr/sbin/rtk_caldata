@@ -1,0 +1,18 @@
+#!/bin/sh
+# Read the fixed-width vendor calibration record without a shared writable cache.
+. /lib/wifi/cal_data_list
+[ "$1" = read ] && [ -n "$2" ] || exit 1
+record=$(cat /tp_data/manu_data/caldata.bin) || exit 1
+offset=0
+for field in $cal_data_list; do
+	key=${field%:*}
+	sizes=${field#*:}
+	size=${sizes%,*}
+	if [ "$key" = "$2" ]; then
+		printf '%s' "$record" | dd bs=1 skip="$offset" count="$size" 2>/dev/null
+		printf '\n'
+		exit 0
+	fi
+	offset=$((offset + size))
+done
+exit 1

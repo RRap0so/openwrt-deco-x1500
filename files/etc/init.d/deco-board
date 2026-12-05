@@ -1,0 +1,25 @@
+#!/bin/sh /etc/rc.common
+START=12
+STOP=99
+start() {
+	local port
+	mkdir -p /tmp/sysinfo
+	echo 'tplink,deco-x1500-v1' > /tmp/sysinfo/board_name
+	echo 'TP-Link Deco X1500 V1' > /tmp/sysinfo/model
+	for port in 2 3; do
+		/sbin/deco-vendor diag port set phy-force-power-down port "$port" state disable || return 1
+	done
+	ip link set eth0 up || return 1
+	ip link set eth1 up || return 1
+	ip link set eth2 up || return 1
+	# Enable the vendor watchdog once per boot, using its original interface.
+	if [ -w /proc/luna_watchdog/watchdog_flag ] && [ ! -e /tmp/deco-watchdog-started ]; then
+		echo 1 > /proc/luna_watchdog/watchdog_flag
+		touch /tmp/deco-watchdog-started
+	fi
+	local module
+	for module in compat cfg80211 ther_ctrl rtl8192cd; do
+		[ -d "/sys/module/$module" ] || insmod "/etc/conf/$module.ko" || return 1
+	done
+	[ -d /sys/module/rtk_wifi6 ] || insmod /etc/conf/rtk_wifi6.ko rtw_phy_file_path=/etc/conf/ rtw_ht_enable=2 rtw_vht_enable=2 rtw_he_enable=2 rtw_drv_log_level=2 phl_log_level=2
+}

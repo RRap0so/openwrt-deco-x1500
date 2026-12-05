@@ -1,0 +1,14 @@
+Project integration scripts and adaptations are distributed under GPL-2.0-only.
+
+The Wi-Fi integration and association-response approach build on the Mercusys
+MR1500X OpenWrt project by adaasch, licensed under GPL-2.0:
+https://github.com/adaasch/mr1500x-openwrt
+Its original copyright and license terms continue to apply to derived code.
+
+Patches to netifd retain its GPL-2.0 licensing. hostapd upstream uses BSD
+licensing; the association-response adaptation here also derives from the
+GPL-2.0 reference port. Preserve upstream notices when applying patches.
+
+OpenWrt, Linux, hostapd, vendor GPL code, and other external dependencies
+retain their own copyright and license terms. No extracted vendor binaries,
+firmware images, private credentials, or factory calibration are included.

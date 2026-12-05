@@ -1,0 +1,16 @@
+--- a/system-linux.c
++++ b/system-linux.c
+@@ -1547,7 +1547,12 @@ int system_bridge_addbr(struct device *bridge, struct bridge_config *cfg)
+ 		nla_put_u64(msg, IFLA_BR_MCAST_STARTUP_QUERY_INTVL, val);
+ 	}
+ 
+-	nla_put_u8(msg, IFLA_BR_VLAN_FILTERING, !!cfg->vlan_filtering);
++	/* New bridges default to filtering disabled. Vendor kernels built
++	 * without CONFIG_BRIDGE_VLAN_FILTERING reject this attribute even
++	 * when its value is zero. Only send an explicit enable request.
++	 */
++	if (cfg->vlan_filtering)
++		nla_put_u8(msg, IFLA_BR_VLAN_FILTERING, 1);
+ 	nla_put_u16(msg, IFLA_BR_PRIORITY, cfg->priority);
+ 	nla_put_u32(msg, IFLA_BR_HELLO_TIME, sec_to_jiffies(cfg->hello_time));
+ 	nla_put_u32(msg, IFLA_BR_MAX_AGE, sec_to_jiffies(cfg->max_age));

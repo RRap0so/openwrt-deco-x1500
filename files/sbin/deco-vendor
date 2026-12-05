@@ -1,0 +1,10 @@
+#!/bin/sh
+# Resolve vendor uClibc dependencies within the vendor process only.
+program="$1"
+shift
+case "$program" in
+	diag|iwpriv|nvrammanager|ubiattach|ubidetach|ubinfo|ubiformat|ther_control|fw_printenv|fw_setenv) ;;
+	*) echo 'Unknown vendor helper' >&2; exit 1 ;;
+esac
+export LD_LIBRARY_PATH=/opt/deco-vendor/lib
+exec "/opt/deco-vendor/bin/$program" "$@"

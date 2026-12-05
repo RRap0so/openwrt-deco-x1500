@@ -1,0 +1,46 @@
+#!/bin/sh
+# The retained vendor kernel provides UBIFS and a read-only SquashFS root.
+# Mount writable configuration independently of the unsupported overlay path.
+deco_mount_partition() {
+	local mtd="$1" volume="$2" target="$3" options="$4" device
+	for device in /sys/class/ubi/ubi[0-9]*; do
+		[ -f "$device/mtd_num" ] || continue
+		[ "$(cat "$device/mtd_num")" = "$mtd" ] || continue
+		mount -t ubifs -o "$options" "$(basename "$device"):$volume" "$target"
+		return $?
+	done
+	ubiattach /dev/ubi_ctrl -m "$mtd" >/dev/null 2>&1 || return 1
+	for device in /sys/class/ubi/ubi[0-9]*; do
+		[ -f "$device/mtd_num" ] || continue
+		[ "$(cat "$device/mtd_num")" = "$mtd" ] || continue
+		mount -t ubifs -o "$options" "$(basename "$device"):$volume" "$target"
+		return $?
+	done
+	return 1
+}
+
+deco_mount_root() {
+	mkdir -p /tmp/deco-etc
+	cp -a /etc/. /tmp/deco-etc/
+	mount -o bind /tmp/deco-etc /etc || return 1
+	mkdir -p /tmp/sysinfo
+	echo 'tplink,deco-x1500-v1' > /tmp/sysinfo/board_name
+	echo 'TP-Link Deco X1500 V1' > /tmp/sysinfo/model
+	deco_mount_partition 5 ubi_factory_data /tp_data/manu_data ro ||
+		echo 'deco: factory calibration mount failed' > /dev/console
+	if ! deco_mount_partition 6 ubi_runtime_data /tp_data/user_data rw; then
+		echo 'deco: persistent configuration unavailable; using RAM configuration' > /dev/console
+		return 0
+	fi
+	local build_id=$(cat /usr/share/deco-port/build-id)
+	local base=/tp_data/user_data/openwrt-x1500/etc-$build_id
+	if [ ! -e "$base/.deco-initialized" ]; then
+		mkdir -p "$base"
+		cp -a /etc/. "$base/" || return 1
+		touch "$base/.deco-initialized"
+		sync
+	fi
+	mount -o bind "$base" /etc || return 1
+	chmod 700 /etc/dropbear
+}
+boot_hook_add preinit_main deco_mount_root

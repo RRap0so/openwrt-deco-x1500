@@ -1,0 +1,18 @@
+#!/bin/sh /etc/rc.common
+# Match the 5GHz radio's retained driver with its working vendor hostapd ABI.
+START=18
+STOP=22
+USE_PROCD=1
+start_service() {
+    local base=/opt/deco-vendor
+    [ -x "$base/bin/hostapd" ] || base=/etc/deco-port/vendor-hostapd
+    [ -x "$base/bin/hostapd" ] || return 1
+    mkdir -p /var/run/hostapd /var/run/hostapd-vendor
+    procd_open_instance radio5g
+    procd_set_param command "$base/bin/hostapd" -g /var/run/hostapd-vendor/global
+    procd_set_param env "LD_LIBRARY_PATH=$base/lib"
+    procd_set_param respawn 3600 5 5
+    procd_set_param stdout 1
+    procd_set_param stderr 1
+    procd_close_instance
+}

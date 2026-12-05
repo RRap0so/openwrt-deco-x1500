@@ -1,0 +1,15 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: GPL-2.0-only
+# Optional tuning for the tested X1500 V1 vendor kernel.
+START=99
+
+start() {
+    local attempt=0
+    while [ ! -e /proc/fc/ctrl/smp_dispatch_wifi_tx ]; do
+        attempt=$((attempt + 1))
+        [ "$attempt" -lt 30 ] || return 1
+        sleep 1
+    done
+    echo 2000 > /proc/sys/net/core/netdev_max_backlog || return 1
+    echo 'wlan 0 mode 1 cpu 3' > /proc/fc/ctrl/smp_dispatch_wifi_tx
+}

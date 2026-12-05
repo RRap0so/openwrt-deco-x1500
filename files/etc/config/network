@@ -1,0 +1,26 @@
+config interface 'loopback'
+	option device 'lo'
+	option proto 'static'
+	option ipaddr '127.0.0.1'
+	option netmask '255.0.0.0'
+
+config device 'lan_bridge'
+	option name 'br-lan'
+	option type 'bridge'
+	option macaddr '__LAN_MAC__'
+	list ports 'eth1'
+	list ports 'eth2'
+
+config interface 'lan'
+	option device 'br-lan'
+	option proto 'dhcp'
+	option hostname 'deco-x1500-openwrt'
+
+# Local recovery management alongside the DHCP address.
+config interface 'rescue'
+	option device 'br-lan'
+	option proto 'static'
+	option ipaddr '192.168.0.10'
+	option netmask '255.255.255.0'
+	option defaultroute '0'
+	option peerdns '0'
