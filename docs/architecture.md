@@ -22,6 +22,8 @@ bundle can reproduce the exact kernel and radio binaries in the tested
 firmware. A full driver rebuild requires the matching BSP configuration,
 toolchain, and any firmware or other inputs required by those drivers.
 
+See [DFS capability checks](dfs.md) for what the Realtek driver exposes and what would be required to enable additional 5 GHz channels.
+
 ## Patch status
 
 - The association response and bridge compatibility patches are used by
