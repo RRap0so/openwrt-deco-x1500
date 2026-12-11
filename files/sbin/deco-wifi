@@ -81,7 +81,8 @@ select_channel() {
 	center_segment=42
 	case "$band:$channel:$htmode" in
 		2g:[1-9]:HT20|2g:1[0-3]:HT20) ;;
-		5g:36:VHT80|5g:40:VHT80|5g:44:VHT80|5g:48:VHT80) ;;
+		5g:36:VHT80|5g:40:VHT80|5g:44:VHT80|5g:48:VHT80|\
+		5g:36:HE80|5g:40:HE80|5g:44:HE80|5g:48:HE80) ;;
 		5g:100:VHT80)
 			[ "$dfs" = 1 ] || fail 'Channel 100 requires explicit deco_dfs opt-in'
 			check_dfs || fail 'Channel 100 requires an ES/ETSI PHY with nl80211 radar detection at 80 MHz'
@@ -128,6 +129,7 @@ write_config() {
 			echo 'hw_mode=g'
 		else
 			printf 'hw_mode=a\nieee80211ac=1\nvht_oper_chwidth=1\nvht_oper_centr_freq_seg0_idx=%s\n' "$center_segment"
+			[ "$htmode" != HE80 ] || printf 'ieee80211ax=1\nhe_oper_chwidth=1\nhe_oper_centr_freq_seg0_idx=%s\n' "$center_segment"
 			[ "$center_segment" != 106 ] || echo 'ieee80211h=1'
 			case "$channel" in 36|44|100) echo 'ht_capab=[HT40+]' ;; *) echo 'ht_capab=[HT40-]' ;; esac
 		fi

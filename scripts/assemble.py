@@ -31,6 +31,12 @@ for relative in ['lib/modules','lib/firmware','etc/modules.d','etc/modules-boot.
 for relative in ['lib/preinit/02_sysinfo_fixup','lib/preinit/10_fix_eth_mac.sh','etc/uci-defaults/30_uboot-envtools','etc/hotplug.d/ieee80211/10-wifi-detect','lib/wifi/mac80211.sh']:
     (ROOT/relative).unlink(missing_ok=True)
 shutil.copytree(WORK/'files',ROOT,dirs_exist_ok=True,symlinks=True)
+tuning_source=WORK/'scripts/deco-performance.init'
+tuning_service=ROOT/'etc/init.d/deco-performance'
+shutil.copyfile(tuning_source,tuning_service)
+tuning_service.chmod(0o755)
+if os.environ.get('DECO_ENABLE_QUEUE_TUNING')=='1':
+    (ROOT/'etc/rc.d/S99deco-performance').symlink_to('../init.d/deco-performance')
 network=ROOT/'etc/config/network'
 network.write_text(network.read_text().replace('__LAN_MAC__',lan_mac))
 for relative in ['tp_data/manu_data','tp_data/user_data','etc/crontabs','lib/modules/4.4.140','usr/lib/deco/conf','opt/deco-vendor/bin','opt/deco-vendor/lib','usr/share/deco-port']:
@@ -116,7 +122,7 @@ shadow.write_text('\n'.join(lines)+'\n');shadow.chmod(0o600)
 wireless=[]
 for radio,band,phy,ifname,channel,htmode,mac in [
  ('radio0','2g','phy0','wlan1',6,'HT20',radio2_mac),
- ('radio1','5g','phy1','wlan0',36,'VHT80',radio5_mac)]:
+ ('radio1','5g','phy1','wlan0',36,'HE80',radio5_mac)]:
     wireless.append(f'''config wifi-device '{radio}'
 \toption type 'mac80211'
 \toption phy '{phy}'
@@ -159,6 +165,8 @@ for path in sorted((WORK/'files').rglob('*')):
     if path.is_file():
         build_hash.update(str(path.relative_to(WORK/'files')).encode())
         build_hash.update(path.read_bytes())
+build_hash.update(tuning_service.read_bytes())
+build_hash.update(str((ROOT/'etc/rc.d/S99deco-performance').is_symlink()).encode())
 build_hash.update(wpad.read_bytes())
 build_hash.update(netifd.read_bytes())
 (ROOT/'usr/share/deco-port/build-id').write_text(build_hash.hexdigest()[:16]+'\n')
