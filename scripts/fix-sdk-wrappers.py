@@ -1,6 +1,6 @@
 """Use container-native loading for SDK compiler wrappers under Docker emulation."""
 from pathlib import Path
-sdk=Path('/build/openwrt-sdk-24.10.8-ath79-generic_gcc-13.3.0_musl.Linux-x86_64')
+sdk=Path('/build/openwrt-sdk-25.12.6-ath79-generic_gcc-14.3.0_musl.Linux-x86_64')
 count=0
 for folder in (sdk/'staging_dir').glob('toolchain-*'):
     for path in folder.rglob('*'):

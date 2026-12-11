@@ -16,10 +16,10 @@ if len({lan_mac,radio2_mac,radio5_mac})!=3:
     raise SystemExit('Supply three distinct factory MAC addresses')
 BUILD=Path('/build')
 ROOT=BUILD/os.environ.get('DECO_ROOT_NAME','x1500-openwrt-rootfs')
-BUILD_LABEL='deco-x1500-openwrt-24.10.8'
+BUILD_LABEL='deco-x1500-openwrt-25.12.6'
 VENDOR=Path(os.environ.get('DECO_VENDOR_ROOT','/vendor/original'))
-IB=BUILD/'openwrt-imagebuilder-24.10.8-ath79-generic.Linux-x86_64'
-SDK=BUILD/'openwrt-sdk-24.10.8-ath79-generic_gcc-13.3.0_musl.Linux-x86_64'
+IB=BUILD/'openwrt-imagebuilder-25.12.6-ath79-generic.Linux-x86_64'
+SDK=BUILD/'openwrt-sdk-25.12.6-ath79-generic_gcc-14.3.0_musl.Linux-x86_64'
 BASE=IB/'build_dir/target-mips_24kc_musl/root-ath79'
 if ROOT.exists():
     raise SystemExit('Assembly tree already exists. Review it before replacing it.')
@@ -147,11 +147,10 @@ release.write_text(release.read_text().replace("DISTRIB_TARGET='ath79/generic'",
 os_release=ROOT/'usr/lib/os-release'
 text=os_release.read_text().replace('OPENWRT_BOARD="ath79/generic"','OPENWRT_BOARD="deco-x1500/vendor-kernel"').replace('OPENWRT_DEVICE_MANUFACTURER="OpenWrt"','OPENWRT_DEVICE_MANUFACTURER="TP-Link"').replace('OPENWRT_DEVICE_PRODUCT="Generic"','OPENWRT_DEVICE_PRODUCT="Deco X1500"').replace('OPENWRT_DEVICE_REVISION="v0"','OPENWRT_DEVICE_REVISION="V1"')
 os_release.write_text(text)
-feeds=ROOT/'etc/opkg/distfeeds.conf'
-feeds.write_text(''.join(line for line in feeds.read_text().splitlines(keepends=True) if '/targets/ath79/' not in line))
-status=ROOT/'usr/lib/opkg/status'
-blocks=status.read_text().split('\n\n')
-status.write_text('\n\n'.join(b for b in blocks if not re.match(r'Package: (kernel\n|kmod-)',b))+'\n')
+for directory in (ROOT / 'etc/apk/repositories.d', ROOT / 'etc/apk'):
+    for repository_list in directory.glob('*.list'):
+        lines = repository_list.read_text().splitlines(keepends=True)
+        repository_list.write_text(''.join(line for line in lines if '/targets/ath79/' not in line))
 board={'model':{'id':'tplink,deco-x1500-v1','name':'TP-Link Deco X1500 V1'},'network':{'lan':{'ports':['eth1','eth2'],'protocol':'dhcp'}}}
 (ROOT/'etc/board.json').write_text(json.dumps(board,indent=2))
 build_hash=hashlib.sha256(Path(__file__).read_bytes())
@@ -162,7 +161,7 @@ for path in sorted((WORK/'files').rglob('*')):
 build_hash.update(wpad.read_bytes())
 build_hash.update(netifd.read_bytes())
 (ROOT/'usr/share/deco-port/build-id').write_text(build_hash.hexdigest()[:16]+'\n')
-manifest={'build':BUILD_LABEL,'kernel':'4.4.140 vendor','userspace':'OpenWrt24.10.8','unit_mac':lan_mac.upper(),'radios_initially_disabled':True,'vendor_helpers':helpers,'vendor_libraries':sorted(copied),'module_sha256':module_manifest,'wpad_sha256':hashlib.sha256(wpad.read_bytes()).hexdigest(),'netifd_sha256':hashlib.sha256(netifd.read_bytes()).hexdigest(),'netifd_patch_sha256':hashlib.sha256((WORK/'patches/902-netifd-vendor-bridge-vlan-compat.patch').read_bytes()).hexdigest(),'rescue_address':'192.168.0.10','hardware_validation':'pending'}
+manifest={'build':BUILD_LABEL,'kernel':'4.4.140 vendor','userspace':'OpenWrt25.12.6','unit_mac':lan_mac.upper(),'radios_initially_disabled':True,'vendor_helpers':helpers,'vendor_libraries':sorted(copied),'module_sha256':module_manifest,'wpad_sha256':hashlib.sha256(wpad.read_bytes()).hexdigest(),'netifd_sha256':hashlib.sha256(netifd.read_bytes()).hexdigest(),'netifd_patch_sha256':hashlib.sha256((WORK/'patches/902-netifd-vendor-bridge-vlan-compat.patch').read_bytes()).hexdigest(),'rescue_address':'192.168.0.10','hardware_validation':'pending'}
 (ROOT/'usr/share/deco-port/build.json').write_text(json.dumps(manifest,indent=2))
 (WORK/'assembly-manifest.json').write_text(json.dumps(manifest,indent=2))
 for start,name in [(9,'deco-boottrace'),(12,'deco-board'),(18,'deco-hostapd-compat'),(99,'deco-thermal'),(19,'wpad')]:

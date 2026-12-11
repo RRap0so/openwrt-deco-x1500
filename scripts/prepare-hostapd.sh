@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-cd /build/openwrt-sdk-24.10.8-ath79-generic_gcc-13.3.0_musl.Linux-x86_64
+cd /build/openwrt-sdk-25.12.6-ath79-generic_gcc-14.3.0_musl.Linux-x86_64
 cat > .config <<'EOF'
 CONFIG_TARGET_ath79=y
 CONFIG_TARGET_ath79_generic=y

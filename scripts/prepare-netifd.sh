@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-cd /build/openwrt-sdk-24.10.8-ath79-generic_gcc-13.3.0_musl.Linux-x86_64
+cd /build/openwrt-sdk-25.12.6-ath79-generic_gcc-14.3.0_musl.Linux-x86_64
 ./scripts/feeds install -p base netifd
 package=feeds/base/package/network/config/netifd
 mkdir -p "$package/patches"

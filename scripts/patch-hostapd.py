@@ -2,7 +2,7 @@
 from pathlib import Path
 import difflib
 
-sdk=Path('/build/openwrt-sdk-24.10.8-ath79-generic_gcc-13.3.0_musl.Linux-x86_64')
+sdk=Path('/build/openwrt-sdk-25.12.6-ath79-generic_gcc-14.3.0_musl.Linux-x86_64')
 source=next((sdk/'build_dir/target-mips_24kc_musl/hostapd-wpad-full-openssl').glob('*/src/drivers/driver_nl80211.c'))
 original=source.read_text()
 function='''/* Realtek's AP SME delegates association replies to hostapd. */

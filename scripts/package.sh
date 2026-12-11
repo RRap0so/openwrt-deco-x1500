@@ -28,8 +28,8 @@ vol_size=$((lebs * 126976))
 vol_type=static
 vol_name=rootfs
 EOF
-ubinize -o "$OUT/deco-x1500-v1-openwrt-24.10.8.ubi" -p 128KiB -m 2048 -s 2048 -O 2048 "$OUT/ubinize.cfg"
-[ "$(stat -c %s "$OUT/deco-x1500-v1-openwrt-24.10.8.ubi")" -le 44040192 ]
-chmod 600 "$OUT/rootfs.squashfs" "$OUT/deco-x1500-v1-openwrt-24.10.8.ubi"
-sha256sum "$OUT/deco-x1500-v1-openwrt-24.10.8.ubi" "$OUT/rootfs.squashfs" > "$OUT/SHA256SUMS"
+ubinize -o "$OUT/deco-x1500-v1-openwrt-25.12.6.ubi" -p 128KiB -m 2048 -s 2048 -O 2048 "$OUT/ubinize.cfg"
+[ "$(stat -c %s "$OUT/deco-x1500-v1-openwrt-25.12.6.ubi")" -le 44040192 ]
+chmod 600 "$OUT/rootfs.squashfs" "$OUT/deco-x1500-v1-openwrt-25.12.6.ubi"
+sha256sum "$OUT/deco-x1500-v1-openwrt-25.12.6.ubi" "$OUT/rootfs.squashfs" > "$OUT/SHA256SUMS"
 printf 'OpenWrt prototype packaged.\n'
