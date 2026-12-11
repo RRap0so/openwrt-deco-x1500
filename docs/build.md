@@ -2,9 +2,9 @@
 
 This recipe targets the EU Deco X1500 V1 with the kernel and vendor
 components from firmware **1.4.0 Build 20251222 Rel. 45343**. The build kit
-uses OpenWrt 24.10.8 userspace. That release has reached end of support.
-The published recipe derives from the hardware-tested port. A fresh
-end-to-end run of this packaged recipe has yet to be verified.
+targets OpenWrt 25.12.6 userspace on this experiment branch. The base
+filesystem builds, but the SDK patches and assembled image have yet to
+be validated.
 
 ## Prepare the vendor inputs
 
@@ -35,12 +35,12 @@ addresses for the target device. The vendor directory is mounted read-only.
 
 ```sh
 docker build --platform linux/amd64 -t deco-x1500-builder .
-docker volume create deco-x1500-build-24-10
+docker volume create deco-x1500-build-25-12
 
 docker run --rm --platform linux/amd64 \
   --mount "type=bind,src=$PWD,dst=/work" \
   --mount "type=bind,src=$PWD/vendor,dst=/vendor,readonly" \
-  --mount type=volume,src=deco-x1500-build-24-10,dst=/build \
+  --mount type=volume,src=deco-x1500-build-25-12,dst=/build \
   -e DECO_LAN_MAC='<factory LAN MAC>' \
   -e DECO_2G_MAC='<factory 2.4 GHz MAC>' \
   -e DECO_5G_MAC='<factory 5 GHz MAC>' \
@@ -51,7 +51,7 @@ docker run --rm --platform linux/amd64 \
 On an Arm host using Docker's amd64 emulation, add
 `-e DECO_EMULATED_SDK=1` before the image name if the SDK compiler wrappers
 fail to launch. To build the optional 2.4 GHz Fast Transition authentication
-patch, add `-e DECO_2G_FT_PATCH=1` and use a fresh build volume.
+patch on the earlier release, follow [the main branch guide](https://github.com/RRap0so/openwrt-deco-x1500/blob/main/docs/build.md).
 
 The build downloads the pinned OpenWrt ImageBuilder and SDK, checks their
 SHA-256 sums, prepares hostapd and netifd, and packages the local inputs.

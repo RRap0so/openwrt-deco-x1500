@@ -1,4 +1,4 @@
-"""Adapt the Realtek association-response callback to OpenWrt 24.10 hostapd."""
+"""Adapt the Realtek association-response callback to OpenWrt hostapd."""
 from pathlib import Path
 import difflib
 
@@ -44,7 +44,7 @@ modified=modified.replace('\t.sta_add = wpa_driver_nl80211_sta_add,','\t.sta_add
 if modified.count('.sta_assoc = nl80211_realtek_sta_assoc')!=1:
     raise SystemExit('Association callback insertion failed')
 patch=''.join(difflib.unified_diff(original.splitlines(True),modified.splitlines(True),fromfile='a/src/drivers/driver_nl80211.c',tofile='b/src/drivers/driver_nl80211.c'))
-header='From: Deco X1500 port\nSubject: nl80211: reply to Realtek AP SME association indications\n\nAdapted from the vendor/reference MR1500X association-response callback.\nThe 24.10 hostapd send_mlme API additionally takes a link ID.\nUse -1 for this non-MLO hardware.\n\n'
+header='From: Deco X1500 port\nSubject: nl80211: reply to Realtek AP SME association indications\n\nAdapted from the vendor/reference MR1500X association-response callback.\nThis hostapd send_mlme API takes a link ID.\nUse -1 for this non-MLO hardware.\n\n'
 out=sdk/'feeds/base/package/network/services/hostapd/patches/901-realtek-assoc-response.patch'
 out.write_text(header+patch)
 print(out)

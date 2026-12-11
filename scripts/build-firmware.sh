@@ -3,10 +3,10 @@
 set -euo pipefail
 
 cd /work
-release=24.10.8
+release=25.12.6
 target=ath79-generic
 imagebuilder="openwrt-imagebuilder-${release}-${target}.Linux-x86_64"
-sdk="openwrt-sdk-${release}-${target}_gcc-13.3.0_musl.Linux-x86_64"
+sdk="openwrt-sdk-${release}-${target}_gcc-14.3.0_musl.Linux-x86_64"
 upstream="https://downloads.openwrt.org/releases/$release/targets/ath79/generic"
 : "${DECO_KERNEL_IMAGE:?Provide the locally extracted kernel volume}"
 test -r "$DECO_KERNEL_IMAGE"

@@ -1,8 +1,10 @@
 # OpenWrt for the TP-Link Deco X1500 V1
 
-An experimental OpenWrt 24.10.8 userspace port for the Deco X1500 V1. It replaces the TP-Link management stack with LuCI, SSH, UCI and OpenWrt networking while retaining the vendor kernel and hardware drivers.
-
-Tested as an Ethernet-backed access point on one EU X1500 V1. Both Wi-Fi bands work, configuration survives reboot, and an iPhone reached approximately 500 Mbps download with reported 1 ms jitter.
+This branch experiments with **OpenWrt 25.12.6 userspace** on the
+existing Deco X1500 V1 vendor kernel. The upstream base image builds.
+The patched SDK packages, assembled image and hardware boot still need
+verification. Use [main](https://github.com/RRap0so/openwrt-deco-x1500/tree/main)
+for the previous build and its hardware results.
 
 ## Hardware and software
 
@@ -10,7 +12,7 @@ Tested as an Ethernet-backed access point on one EU X1500 V1. Both Wi-Fi bands w
 | --- | --- |
 | Device | TP-Link Deco X1500 V1, EU |
 | SoC | Realtek RTL8198D, big-endian MIPS |
-| Userspace | OpenWrt 24.10.8 |
+| Userspace | OpenWrt 25.12.6 candidate |
 | Kernel | Vendor Linux 4.4.140 |
 | 2.4 GHz | rtl8192cd with patched OpenWrt hostapd |
 | 5 GHz | rtk_wifi6 with vendor hostapd 2.10 |
