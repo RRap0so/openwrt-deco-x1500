@@ -33,7 +33,8 @@ The AP bridges Wi-Fi and Ethernet onto the existing LAN. Its DHCP server and IPv
 Follow the [source-only build guide](docs/build.md) for the Docker commands,
 vendor inputs, device settings, and output checks. See
 [how the port fits together](docs/architecture.md) for the upstream OpenWrt
-components, Realtek dependencies, and patch status.
+components, Realtek dependencies, and patch status. The [release checklist](docs/release-checklist.md)
+tracks what remains before a wider release.
 
 ## Installation and recovery
 

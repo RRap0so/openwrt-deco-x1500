@@ -39,3 +39,17 @@ hostapd on a controlled RF setup before allowing the channel in
 client connection is insufficient to validate radar handling.
 
 See [OpenWrt's DFS documentation](https://openwrt.org/docs/guide-user/network/wifi/basic#dfs_radar_detection).
+
+## Experimental hostapd configuration
+
+The radio setup has an opt-in path for channel 100 at VHT80 with center
+segment 106. This path requires `option deco_dfs '1'` on `radio1`.
+It checks that the PHY reports ES/ETSI, radar detection on all four
+20 MHz subchannels, and 80 MHz radar detection support. A failed
+preflight leaves the existing BSS running. A passing preflight asks
+hostapd to use 802.11h. The existing channels 36–48 remain the defaults.
+
+The kitchen hardware currently exposes Realtek DFS status, but its
+`iw` output does not advertise the required nl80211 radar flags.
+The experimental path is therefore unavailable on that firmware. A
+vendor-specific path would need separate RF validation before use.
