@@ -45,7 +45,7 @@ bash scripts/prepare-hostapd.sh
 python3 scripts/patch-hostapd.py
 if [[ "${DECO_2G_FT_PATCH:-0}" == 1 ]]; then
     cp patches/903-realtek-ft-auth-response.patch \
-        "/build/$sdk/feeds/base/package/network/services/hostapd/patches/"
+        "/build/$sdk/package/feeds/base/hostapd/patches/"
 fi
 make -C "/build/$sdk" package/hostapd/clean
 make -C "/build/$sdk" package/hostapd/compile CONFIG_AUTOREMOVE=n -j2
