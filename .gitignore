@@ -16,3 +16,7 @@
 __pycache__/
 .venv/
 .DS_Store
+*.apk
+*.tar.zst
+*.tar.gz
+/assembly-manifest.json

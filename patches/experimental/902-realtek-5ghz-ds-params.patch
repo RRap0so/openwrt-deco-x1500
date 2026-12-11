@@ -1,0 +1,24 @@
+From: Deco X1500 experimental port
+Subject: beacon: retain vendor DS channel element on 5 GHz for Realtek
+
+Device-specific compatibility experiment, pending physical client test.
+The original X1500 hostapd emits DS Params on 5 GHz; upstream omits it.
+This patch is scoped to the image for this vendor driver and excludes 6 GHz.
+
+--- a/src/ap/beacon.c
++++ b/src/ap/beacon.c
+@@ -90,8 +90,13 @@
+ {
+ 	enum hostapd_hw_mode hw_mode = hapd->iconf->hw_mode;
+ 
++	/* This board's retained Realtek driver expects DS channel information
++	 * in 5 GHz beacon heads, as supplied by its vendor hostapd. Keep the
++	 * compatibility element off 6 GHz and other frequency bands. */
+ 	if (hw_mode != HOSTAPD_MODE_IEEE80211G &&
+-	    hw_mode != HOSTAPD_MODE_IEEE80211B)
++	    hw_mode != HOSTAPD_MODE_IEEE80211B &&
++	    !(hw_mode == HOSTAPD_MODE_IEEE80211A &&
++	      hapd->iface->freq >= 5000 && hapd->iface->freq < 5925))
+ 		return eid;
+ 
+ 	*eid++ = WLAN_EID_DS_PARAMS;

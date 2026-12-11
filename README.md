@@ -28,46 +28,12 @@ The AP bridges Wi-Fi and Ethernet onto the existing LAN. Its DHCP server and IPv
 - `patches/` — Realtek association-response support and netifd bridge compatibility.
 - `NOTICE` — upstream attribution and licensing notes.
 
-## Building
+## Build locally
 
-Use a Linux build environment with Python 3, OpenSSL, binutils, squashfs-tools and mtd-utils, plus the OpenWrt SDK/ImageBuilder prerequisites.
-
-Prepare these inputs:
-
-- OpenWrt 24.10.8 ath79/generic ImageBuilder and SDK, extracted under `/build` using their original directory names. The ath79 profile supplies architecture-compatible userspace packages; its kernel and drivers are not used in the finished image.
-- A matching extracted vendor root filesystem at `/vendor/original`.
-- The matching kernel volume extracted from your own firmware backup.
-- This repository mounted at `/work`.
-
-Set the factory MAC addresses belonging to your unit:
-
-```sh
-export DECO_LAN_MAC='<your LAN MAC>'
-export DECO_2G_MAC='<your 2.4 GHz radio MAC>'
-export DECO_5G_MAC='<your 5 GHz radio MAC>'
-export DECO_KERNEL_IMAGE='/vendor/kernel.bin'
-```
-
-Then run:
-
-```sh
-cd /work
-bash scripts/build-base.sh
-bash scripts/prepare-hostapd.sh
-python3 scripts/patch-hostapd.py
-
-SDK=/build/openwrt-sdk-24.10.8-ath79-generic_gcc-13.3.0_musl.Linux-x86_64
-make -C "$SDK" package/hostapd/clean
-make -C "$SDK" package/hostapd/compile CONFIG_AUTOREMOVE=n -j2
-
-bash scripts/prepare-netifd.sh
-python3 scripts/assemble.py
-bash scripts/package.sh
-```
-
-The output is written to `out/`. Administrator and Wi-Fi credentials are generated locally in `private/credentials.json`. Both radios start disabled; enable them after Ethernet management is verified.
-
-These recipes derive from the working device's build workflow. A fresh end-to-end build of this parameterized release has not yet been validated.
+Follow the [source-only build guide](docs/build.md) for the Docker commands,
+vendor inputs, device settings, and output checks. See
+[how the port fits together](docs/architecture.md) for the upstream OpenWrt
+components, Realtek dependencies, and patch status.
 
 ## Installation and recovery
 

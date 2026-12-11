@@ -1,0 +1,45 @@
+--- a/drivers/net/ethernet/realtek/rtl86900/nicDriver/re8686_rtl9607c.c
++++ b/drivers/net/ethernet/realtek/rtl86900/nicDriver/re8686_rtl9607c.c
+@@ -1894,7 +1894,7 @@
+ 
+ __IRAM_NIC
+ #ifdef RX_NAPI_MODE
+-static unsigned int re8670_rx(struct re_private *cp)
++static unsigned int re8670_rx(struct re_private *cp, unsigned int budget)
+ #else
+ static void re8670_rx(struct re_private *cp)
+ #endif
+@@ -2503,7 +2503,7 @@
+ 			updateGmacFlowControl(gmac, rx_Mtail, ring_num);
+ 			rx_Mtail = NEXT_RX(rx_Mtail, cp->re8670_rx_ring_size[ring_num]);
+ #ifdef RX_NAPI_MODE
+-			if(++rx_packets_cnt >= cp->napi_budget)
++			if(++rx_packets_cnt >= budget)
+ 			{
+ 				cp->rx_Mtail[ring_num] = rx_Mtail;
+ 				GMAC_SPIN_UNLOCK(&cp->rx_lock);
+@@ -2580,10 +2580,14 @@
+ 	int total_received_pkts = 0;
+ 	u16 status;
+ 
++	/* No RX work or completion when called without an RX budget. */
++	if (budget <= 0)
++		return 0;
++
+ 	gmac = re8670_rx_napi_gmac_index_get(napi);
+ 	
+ 	cp = root_cp->re_private_data_ptr[gmac];
+-	total_received_pkts = re8670_rx(cp);
++	total_received_pkts = re8670_rx(cp, budget);
+ #ifdef RX_NAPI_MODE_DEBUG
+ 	napi_statistic[total_received_pkts]++;
+ #endif
+@@ -2593,7 +2597,7 @@
+ 		/* do not diable interrupt if we got bad packet */
+ 		unmask_rx_int(gmac);
+ 		cp->cp_stats.rx_napi_interrupt++;
+-		return 0;
++		return total_received_pkts;
+ 	}
+ 	else
+ 	{
