@@ -60,3 +60,23 @@ them with `sha256sum -c out/SHA256SUMS` inside the build container. Credentials
 are generated in `private/credentials.json`. Both radios start disabled.
 Keep the generated files private. For installation limits and recovery,
 see the [README](../README.md#installation-and-recovery).
+
+## Build the vendor-source Ethernet experiment
+
+TP-Link's X10/W4500/X1500 GPL bundle has its own build system. To try the
+experimental NAPI budget patch, keep a separate copy of the GPL bundle,
+set these paths, and follow its README for any toolchain prerequisites:
+
+```sh
+PORT="$PWD"
+GPL=/path/to/your/X10_W4500_X1500_GPL-copy
+PATCH="$PORT/patches/experimental/realtek-ethernet-napi-budget.patch"
+
+patch --dry-run -d "$GPL/rtl8198/linux-4.4.x" -p1 < "$PATCH"
+patch -d "$GPL/rtl8198/linux-4.4.x" -p1 < "$PATCH"
+make -C "$GPL/build" V=s
+```
+
+The patch applies to the published source tree. We have not verified a
+complete patched vendor build or that its output can replace the kernel
+in the tested firmware.
